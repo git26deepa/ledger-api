@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db import get_db
@@ -13,8 +14,16 @@ def create_transfer(payload: TransferCreate, db: Session = Depends(get_db)):
     if payload.from_account_id == payload.to_account_id:
         raise HTTPException(status_code=400, detail="Cannot transfer to the same account")
 
-    sender = db.get(Account, payload.from_account_id)
-    receiver = db.get(Account, payload.to_account_id)
+    # Lock both account rows (in id order, to avoid deadlocks) until we commit
+    locked = db.scalars(
+        select(Account)
+        .where(Account.id.in_([payload.from_account_id, payload.to_account_id]))
+        .order_by(Account.id)
+        .with_for_update()
+    ).all()
+    by_id = {a.id: a for a in locked}
+    sender = by_id.get(payload.from_account_id)
+    receiver = by_id.get(payload.to_account_id)
     if sender is None or receiver is None:
         raise HTTPException(status_code=404, detail="Account not found")
 
