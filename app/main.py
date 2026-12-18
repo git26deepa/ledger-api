@@ -1,3 +1,4 @@
+from app.routers import accounts
 from fastapi import Depends, FastAPI
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -5,7 +6,7 @@ from sqlalchemy.orm import Session
 from app.db import get_db
 
 app = FastAPI(title="Ledger API")
-
+app.include_router(accounts.router)
 
 @app.get("/health")
 def health_check():
