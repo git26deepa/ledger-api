@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.db import get_db
@@ -7,6 +8,27 @@ from app.models import Account, LedgerEntry, Transfer
 from app.schemas import TransferCreate, TransferOut
 
 router = APIRouter(prefix="/transfers", tags=["transfers"])
+
+
+def find_by_key(db: Session, key: str):
+    return db.scalar(select(Transfer).where(Transfer.idempotency_key == key))
+
+
+def same_request(existing: Transfer, payload: TransferCreate) -> bool:
+    return (
+        existing.from_account_id == payload.from_account_id
+        and existing.to_account_id == payload.to_account_id
+        and existing.amount == payload.amount
+    )
+
+
+def replay_or_conflict(existing: Transfer, payload: TransferCreate):
+    if same_request(existing, payload):
+        return existing
+    raise HTTPException(
+        status_code=409,
+        detail="Idempotency key was already used with different details",
+    )
 
 
 @router.post("", response_model=TransferOut, status_code=201)
@@ -27,6 +49,12 @@ def create_transfer(payload: TransferCreate, db: Session = Depends(get_db)):
     if sender is None or receiver is None:
         raise HTTPException(status_code=404, detail="Account not found")
 
+    # Idempotency check comes BEFORE the funds check, so a retry of a transfer
+    # that already succeeded still gets its original answer.
+    existing = find_by_key(db, payload.idempotency_key)
+    if existing is not None:
+        return replay_or_conflict(existing, payload)
+
     if not sender.is_system and sender.balance < payload.amount:
         raise HTTPException(status_code=422, detail="Insufficient funds")
 
@@ -40,12 +68,19 @@ def create_transfer(payload: TransferCreate, db: Session = Depends(get_db)):
         idempotency_key=payload.idempotency_key,
     )
     db.add(transfer)
-    db.flush()  # sends the INSERT now, so transfer.id exists (not permanent yet)
+    try:
+        db.flush()  # the UNIQUE constraint on idempotency_key is the final safety net
+    except IntegrityError:
+        db.rollback()
+        existing = find_by_key(db, payload.idempotency_key)
+        if existing is None:
+            raise
+        return replay_or_conflict(existing, payload)
 
     db.add_all([
         LedgerEntry(transfer_id=transfer.id, account_id=sender.id, amount=-payload.amount),
         LedgerEntry(transfer_id=transfer.id, account_id=receiver.id, amount=payload.amount),
     ])
-    db.commit()  # everything is saved together, or nothing is
+    db.commit()
     db.refresh(transfer)
     return transfer
