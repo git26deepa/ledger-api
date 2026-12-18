@@ -15,3 +15,20 @@ class AccountOut(BaseModel):
     balance: int
     is_system: bool
     created_at: datetime
+
+class TransferCreate(BaseModel):
+    from_account_id: int
+    to_account_id: int
+    amount: int = Field(gt=0)
+    idempotency_key: str = Field(min_length=1, max_length=100)
+
+
+class TransferOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    from_account_id: int
+    to_account_id: int
+    amount: int
+    idempotency_key: str
+    created_at: datetime
