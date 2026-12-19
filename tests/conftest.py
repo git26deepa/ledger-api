@@ -5,7 +5,7 @@ os.environ["DATABASE_URL"] = os.getenv(
     "TEST_DATABASE_URL",
     "postgresql+psycopg://ledger:ledger_pass@localhost:5432/ledger_test",
 )
-os.environ["JWT_SECRET"] = "test-secret-not-for-production"
+os.environ["JWT_SECRET"] = "test-secret-not-for-production-use-0123456789abcdef"
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
