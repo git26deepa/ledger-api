@@ -8,6 +8,15 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.db import Base
 
 
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    email: Mapped[str] = mapped_column(Text, unique=True)
+    password_hash: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class Account(Base):
     __tablename__ = "accounts"
     __table_args__ = (
@@ -15,6 +24,7 @@ class Account(Base):
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    user_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("users.id"), nullable=True)
     owner_name: Mapped[str] = mapped_column(Text)
     balance: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
     is_system: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
