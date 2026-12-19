@@ -32,3 +32,17 @@ class TransferOut(BaseModel):
     amount: int
     idempotency_key: str
     created_at: datetime
+
+class LedgerEntryOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    transfer_id: int
+    account_id: int
+    amount: int
+    created_at: datetime
+
+
+class EntryPage(BaseModel):
+    items: list[LedgerEntryOut]
+    next_before_id: int | None
