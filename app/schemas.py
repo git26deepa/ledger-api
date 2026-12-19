@@ -63,3 +63,7 @@ class UserOut(BaseModel):
 class Token(BaseModel):
     access_token: str
     token_type: str
+
+class DepositCreate(BaseModel):
+    amount: int = Field(gt=0, le=1_000_000)
+    idempotency_key: str = Field(min_length=1, max_length=100)

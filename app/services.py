@@ -45,12 +45,15 @@ def execute_transfer(
     if from_id == to_id:
         raise SameAccountError()
 
-    # Lock both account rows (in id order, to avoid deadlocks) until we commit
+    # Lock both account rows (in id order, to avoid deadlocks) until we commit.
+    # populate_existing makes the freshly locked values replace any copy the
+    # session loaded earlier, so we never decide based on a stale balance.
     locked = db.scalars(
         select(Account)
         .where(Account.id.in_([from_id, to_id]))
         .order_by(Account.id)
         .with_for_update()
+        .execution_options(populate_existing=True)
     ).all()
     by_id = {a.id: a for a in locked}
     sender = by_id.get(from_id)
