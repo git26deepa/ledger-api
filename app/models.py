@@ -49,7 +49,7 @@ class Transfer(Base):
 class LedgerEntry(Base):
     __tablename__ = "ledger_entries"
     __table_args__ = (
-        Index("idx_entries_account", "account_id", "created_at"),
+        Index("idx_entries_account_id_id", "account_id", "id"),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
