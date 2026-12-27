@@ -138,3 +138,83 @@ def test_same_key_sent_concurrently_creates_one_transfer(make_account):
         assert balance_of(session, sender) == 900
         assert balance_of(session, receiver) == 100
         assert_books_balance(session)
+
+def test_opposite_transfers_do_not_deadlock(make_account):
+    a = make_account("a", balance=10_000)
+    b = make_account("b", balance=10_000)
+
+    def attempt(i):
+        session = SessionLocal()
+        try:
+            if i % 2 == 0:
+                execute_transfer(session, a, b, 100, f"ab-{i}")
+            else:
+                execute_transfer(session, b, a, 100, f"ba-{i}")
+            return "ok"
+        except Exception as exc:  # a deadlock would show up here
+            return type(exc).__name__
+        finally:
+            session.close()
+
+    with ThreadPoolExecutor(max_workers=20) as pool:
+        results = list(pool.map(attempt, range(40)))
+
+    assert results == ["ok"] * 40
+    with SessionLocal() as session:
+        assert balance_of(session, a) == 10_000  # 20 sent out, 20 received
+        assert balance_of(session, b) == 10_000
+        assert_books_balance(session)
+
+
+def test_opposite_transfers_do_not_deadlock(make_account):
+    a = make_account("a", balance=10_000)
+    b = make_account("b", balance=10_000)
+
+    def attempt(i):
+        session = SessionLocal()
+        try:
+            if i % 2 == 0:
+                execute_transfer(session, a, b, 100, f"ab-{i}")
+            else:
+                execute_transfer(session, b, a, 100, f"ba-{i}")
+            return "ok"
+        except Exception as exc:  # a deadlock would show up here
+            return type(exc).__name__
+        finally:
+            session.close()
+
+    with ThreadPoolExecutor(max_workers=20) as pool:
+        results = list(pool.map(attempt, range(40)))
+
+    assert results == ["ok"] * 40
+    with SessionLocal() as session:
+        assert balance_of(session, a) == 10_000  # 20 sent out, 20 received
+        assert balance_of(session, b) == 10_000
+        assert_books_balance(session)
+
+
+def test_opposite_transfers_do_not_deadlock(make_account):
+    a = make_account("a", balance=10_000)
+    b = make_account("b", balance=10_000)
+
+    def attempt(i):
+        session = SessionLocal()
+        try:
+            if i % 2 == 0:
+                execute_transfer(session, a, b, 100, f"ab-{i}")
+            else:
+                execute_transfer(session, b, a, 100, f"ba-{i}")
+            return "ok"
+        except Exception as exc:  # a deadlock would show up here
+            return type(exc).__name__
+        finally:
+            session.close()
+
+    with ThreadPoolExecutor(max_workers=20) as pool:
+        results = list(pool.map(attempt, range(40)))
+
+    assert results == ["ok"] * 40
+    with SessionLocal() as session:
+        assert balance_of(session, a) == 10_000  # 20 sent out, 20 received
+        assert balance_of(session, b) == 10_000
+        assert_books_balance(session)
