@@ -164,3 +164,4 @@ Python 3.12 · FastAPI · PostgreSQL 16 · SQLAlchemy 2 · Alembic · Pydantic �
 - The deployed demo runs on free tiers, so the first request after a quiet period is slow. The deposit endpoint is open to anyone who registers, since it only moves play money.
 - The deposit endpoint is a demo stand-in for a real payment provider.
 - Single currency, no refresh tokens, and no rate limiting yet.
+- Idempotency keys are stored with the transfers and never expire. A production system would keep them in a separate table with a retention window (for example 24 hours) and a cleanup job.
