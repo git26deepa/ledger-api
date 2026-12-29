@@ -165,3 +165,4 @@ Python 3.12 · FastAPI · PostgreSQL 16 · SQLAlchemy 2 · Alembic · Pydantic �
 - The deposit endpoint is a demo stand-in for a real payment provider.
 - Single currency, no refresh tokens, and no rate limiting yet.
 - Idempotency keys are stored with the transfers and never expire. A production system would keep them in a separate table with a retention window (for example 24 hours) and a cleanup job.
+- There is no refund or reversal endpoint yet. Corrections would be new transfers in the opposite direction, since ledger entries are append-only (enforced by a database trigger).
