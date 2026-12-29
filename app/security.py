@@ -27,3 +27,7 @@ def decode_access_token(token: str) -> int | None:
         return int(payload["sub"])
     except (jwt.PyJWTError, KeyError, ValueError):
         return None
+
+
+# Checked when the email is unknown, so login takes about the same time either way
+DUMMY_PASSWORD_HASH = hash_password("not-a-real-password")

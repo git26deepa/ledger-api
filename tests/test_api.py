@@ -141,3 +141,8 @@ def test_entries_pagination_has_no_duplicates(client):
     assert len(seen) == 5
     assert len(set(seen)) == 5
     assert seen == sorted(seen, reverse=True)
+
+
+def test_unknown_email_gives_401(client):
+    r = client.post("/auth/login", data={"username": "nobody@example.com", "password": "whatever12345"})
+    assert r.status_code == 401
