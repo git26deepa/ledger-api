@@ -17,7 +17,7 @@ Moving money is the classic place where backend bugs hurt: two requests at the s
 - **Idempotent requests:** a client-supplied idempotency key means retries never move money twice. The same key with the same details returns the original transfer, and the same key with different details returns `409`. A database `UNIQUE` constraint backs this up.
 - **Auth and ownership:** JWT login with bcrypt-hashed passwords. You can only see and spend from your own accounts, and other people's accounts return `404`.
 - **Cursor pagination** for ledger history (fast and stable, with no duplicates or skipped rows).
-- **Engineering basics:** Alembic migrations, 23 automated tests, CI on every push, a Dockerized setup, and a live deployment.
+- **Engineering basics:** Alembic migrations, 25 automated tests, CI on every push, a Dockerized setup, and a live deployment.
 
 ## The race condition I found and fixed
 
@@ -167,3 +167,4 @@ Python 3.12 · FastAPI · PostgreSQL 16 · SQLAlchemy 2 · Alembic · Pydantic �
 - Idempotency keys are stored with the transfers and never expire. A production system would keep them in a separate table with a retention window (for example 24 hours) and a cleanup job.
 - There is no refund or reversal endpoint yet. Corrections would be new transfers in the opposite direction, since ledger entries are append-only (enforced by a database trigger).
 - Auth is deliberately minimal: no rate limiting on login, no refresh tokens or token revocation, no email verification or password reset, and registration reveals whether an email is taken.
+- The Docker image includes development dependencies, and migrations run at container start (fine for one instance; several instances would need migrations as a separate step). Docker Compose is intended for local development.

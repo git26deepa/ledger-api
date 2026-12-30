@@ -146,3 +146,37 @@ def test_entries_pagination_has_no_duplicates(client):
 def test_unknown_email_gives_401(client):
     r = client.post("/auth/login", data={"username": "nobody@example.com", "password": "whatever12345"})
     assert r.status_code == 401
+
+
+def test_expired_token_gives_401(client):
+    from datetime import datetime, timedelta, timezone
+
+    import jwt
+
+    from app.config import JWT_SECRET
+
+    headers = register_and_login(client, "expired@example.com")
+    user_id = client.get("/auth/me", headers=headers).json()["id"]
+    expired = jwt.encode(
+        {"sub": str(user_id), "exp": datetime.now(timezone.utc) - timedelta(minutes=1)},
+        JWT_SECRET,
+        algorithm="HS256",
+    )
+    r = client.get("/auth/me", headers={"Authorization": f"Bearer {expired}"})
+    assert r.status_code == 401
+
+
+def test_token_signed_with_wrong_secret_gives_401(client):
+    from datetime import datetime, timedelta, timezone
+
+    import jwt
+
+    headers = register_and_login(client, "forged@example.com")
+    user_id = client.get("/auth/me", headers=headers).json()["id"]
+    forged = jwt.encode(
+        {"sub": str(user_id), "exp": datetime.now(timezone.utc) + timedelta(minutes=30)},
+        "an-attackers-guess-of-the-secret-0123456789",
+        algorithm="HS256",
+    )
+    r = client.get("/auth/me", headers={"Authorization": f"Bearer {forged}"})
+    assert r.status_code == 401
