@@ -48,7 +48,7 @@ def test_migrations_build_the_schema_from_scratch(scratch_url):
             "SELECT count(*) FROM accounts WHERE is_system")).scalar()
         assert bank == 1
 
-        # the append-only trigger blocks updates and deletes
+        # the append-only triggers block updates, deletes and truncates
         conn.execute(text("INSERT INTO accounts (owner_name) VALUES ('a'), ('b')"))
         ids = [r[0] for r in conn.execute(text(
             "SELECT id FROM accounts WHERE NOT is_system ORDER BY id"))]
@@ -61,7 +61,8 @@ def test_migrations_build_the_schema_from_scratch(scratch_url):
             "VALUES (:t, :a, -100)"), {"t": transfer_id, "a": ids[0]})
 
     for statement in ("UPDATE ledger_entries SET amount = 0",
-                      "DELETE FROM ledger_entries"):
+                      "DELETE FROM ledger_entries",
+                      "TRUNCATE ledger_entries"):
         with pytest.raises(DBAPIError, match="append-only"):
             with engine.begin() as conn:
                 conn.execute(text(statement))
