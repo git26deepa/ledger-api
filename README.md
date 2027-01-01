@@ -168,3 +168,6 @@ Python 3.12 · FastAPI · PostgreSQL 16 · SQLAlchemy 2 · Alembic · Pydantic �
 - There is no refund or reversal endpoint yet. Corrections would be new transfers in the opposite direction, since ledger entries are append-only (enforced by a database trigger).
 - Auth is deliberately minimal: no rate limiting on login, no refresh tokens or token revocation, no email verification or password reset, and registration reveals whether an email is taken.
 - The Docker image includes development dependencies, and migrations run at container start (fine for one instance; several instances would need migrations as a separate step). Docker Compose is intended for local development.
+- There is no staging environment and no monitoring or alerting. Deploys go straight to production after a push to main, and rolling back code does not roll back database migrations.
+- The app connects with a database role that can still run TRUNCATE-protected statements only because of triggers; a least-privilege role (no UPDATE, DELETE or TRUNCATE on ledger_entries) is a planned next layer.
+- The app's database role could still drop the append-only triggers. A least-privilege role (no UPDATE, DELETE or TRUNCATE on ledger_entries) is a planned next layer.
