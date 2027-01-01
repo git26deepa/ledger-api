@@ -218,3 +218,42 @@ def test_opposite_transfers_do_not_deadlock(make_account):
         assert balance_of(session, a) == 10_000  # 20 sent out, 20 received
         assert balance_of(session, b) == 10_000
         assert_books_balance(session)
+
+
+def test_same_idempotency_key_at_the_same_instant_creates_one_transfer(make_account):
+    from threading import Barrier
+
+    a = make_account("a", balance=10_000)
+    b = make_account("b", balance=10_000)
+    start_together = Barrier(10)
+
+    def attempt(_):
+        session = SessionLocal()
+        try:
+            start_together.wait()  # all 10 requests fire at the same moment
+            transfer = execute_transfer(session, a, b, 100, "same-key")
+            return transfer.id
+        except Exception as exc:
+            return type(exc).__name__
+        finally:
+            session.close()
+
+    with ThreadPoolExecutor(max_workers=10) as pool:
+        results = list(pool.map(attempt, range(10)))
+
+    # every request got the same transfer back, and none crashed
+    assert len(set(results)) == 1
+    assert isinstance(results[0], int)
+
+    with SessionLocal() as session:
+        transfers = session.scalar(
+            select(func.count()).select_from(Transfer).where(Transfer.from_account_id == a)
+        )
+        entries = session.scalar(
+            select(func.count()).select_from(LedgerEntry).where(LedgerEntry.transfer_id == results[0])
+        )
+        assert transfers == 1
+        assert entries == 2
+        assert balance_of(session, a) == 9_900  # charged once, not ten times
+        assert balance_of(session, b) == 10_100
+        assert_books_balance(session)
